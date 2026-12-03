@@ -1,0 +1,22 @@
+name: Verify public review probe
+on: workflow_dispatch
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fetch public files without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://liteniq.github.io/drawapp-ai-review/review/probe
+          verify() {
+            response=$(curl --silent --show-error --fail --retry 3 --max-time 20 -o sample -w '%{http_code}|%{content_type}' "$base/$1")
+            [[ "$response" == "200|$2"* ]]
+            echo "$3  sample" | sha256sum --check --status
+            echo "$1   $response   bytes verified" >> "$GITHUB_STEP_SUMMARY"
+          }
+          verify index.html text/html b5b5ac4b5aca81c9bf28f46430a67131397a6c69b7b2892c2c93aeb8687e304a
+          verify probe.txt text/plain 21c54137ab4940b981dcb509c89b244c42bf1cd81eb418524b74d7e54d996691
+          verify sample.png image/png ebff53a36659f8fdf180ad474ca10b0616ee32ca58504f7f40d47160ed4982da
